@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Heart, Sun, Moon, Search } from 'lucide-react';
+import { ShoppingBag, Heart, Sun, Moon, Search, Package } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useShop } from '../context/ShopContext';
 
 interface HeaderProps {
   onOpenCart: () => void;
   onOpenWishlist: () => void;
+  onOpenOrders: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ onOpenCart, onOpenWishlist }) => {
+export const Header: React.FC<HeaderProps> = ({ onOpenCart, onOpenWishlist, onOpenOrders }) => {
   const { theme, toggleTheme } = useTheme();
-  const { searchQuery, setSearchQuery, getCartCount, wishlist, setCategoryFilter } = useShop();
+  const { searchQuery, setSearchQuery, getCartCount, wishlist, setCategoryFilter, orders } = useShop();
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   return (
@@ -88,6 +89,49 @@ export const Header: React.FC<HeaderProps> = ({ onOpenCart, onOpenWishlist }) =>
             className="header-action-btn"
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+
+          {/* Order History Trigger */}
+          <button 
+            onClick={onOpenOrders}
+            style={{ 
+              width: '40px', 
+              height: '40px', 
+              borderRadius: 'var(--radius-full)', 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              background: 'var(--bg-surface-elevated)',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-color)',
+              position: 'relative'
+            }}
+            className="header-action-btn"
+            aria-label="Open orders history"
+          >
+            <Package size={18} />
+            {orders.length > 0 && (
+              <span 
+                style={{
+                  position: 'absolute',
+                  top: '-4px',
+                  right: '-4px',
+                  background: 'var(--primary-color)',
+                  color: 'var(--text-inverse)',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  width: '18px',
+                  height: '18px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '2px solid var(--bg-surface)'
+                }}
+              >
+                {orders.length}
+              </span>
+            )}
           </button>
 
           {/* Wishlist Trigger */}

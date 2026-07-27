@@ -9,9 +9,10 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onViewDetails, viewMode = 'grid' }) => {
-  const { addToCart, toggleWishlist, isInWishlist } = useShop();
+  const { addToCart, toggleWishlist, isInWishlist, toggleCompare, isInCompare } = useShop();
 
   const isFavorite = isInWishlist(product.id);
+  const isCompared = isInCompare(product.id);
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -71,7 +72,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onViewDetails
 
       {/* Product Info details */}
       <div className="product-info">
-        <span className="product-category">{product.category}</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+          <span className="product-category">{product.category}</span>
+          <label 
+            className="compare-checkbox-container" 
+            onClick={(e) => e.stopPropagation()}
+            style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer' }}
+          >
+            <input 
+              type="checkbox" 
+              checked={isCompared}
+              onChange={() => toggleCompare(product)}
+              style={{ cursor: 'pointer' }}
+            />
+            Compare
+          </label>
+        </div>
         <h3 className="product-title">{product.name}</h3>
         
         {/* Rating */}

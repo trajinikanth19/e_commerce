@@ -1,5 +1,28 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
+export interface Review {
+  id: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  date: string;
+}
+
+export interface Order {
+  id: string;
+  date: string;
+  items: CartItem[];
+  total: number;
+  shippingAddress: {
+    name: string;
+    email: string;
+    address: string;
+    city: string;
+    zip: string;
+  };
+  status: 'Processing' | 'Shipped' | 'In Transit' | 'Delivered';
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -12,6 +35,7 @@ export interface Product {
   specs: string[];
   colors: string[];
   tag?: string;
+  reviewsList?: Review[];
 }
 
 export interface CartItem {
@@ -35,6 +59,8 @@ interface ShopContextType {
   priceRange: [number, number];
   sortOption: string;
   appliedDiscount: Discount | null;
+  orders: Order[];
+  compareList: Product[];
   
   // Cart Actions
   addToCart: (product: Product, quantity: number, color: string) => void;
@@ -59,6 +85,14 @@ interface ShopContextType {
   // Promo Actions
   applyPromoCode: (code: string) => { success: boolean; message: string };
   removePromoCode: () => void;
+
+  // Advanced Actions
+  addReview: (productId: string, reviewerName: string, rating: number, comment: string) => void;
+  placeOrder: (shippingAddress: Order['shippingAddress']) => Order;
+  updateOrderStatus: (orderId: string, status: Order['status']) => void;
+  toggleCompare: (product: Product) => void;
+  clearCompare: () => void;
+  isInCompare: (productId: string) => boolean;
 }
 
 const PRODUCTS_DATA: Product[] = [
@@ -212,7 +246,7 @@ const PRODUCTS_DATA: Product[] = [
     price: 79.99,
     rating: 4.5,
     reviewsCount: 142,
-    image: 'https://images.unsplash.com/photo-1622445262465-24819af52163?w=600&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=600&auto=format&fit=crop&q=80',
     description: 'Charge your iPhone, Apple Watch, and AirPods simultaneously with this space-saving, premium aluminum charging stand.',
     specs: [
       'Fast wireless charging up to 15W',
@@ -336,7 +370,7 @@ const PRODUCTS_DATA: Product[] = [
     price: 25.00,
     rating: 4.6,
     reviewsCount: 142,
-    image: 'https://images.unsplash.com/photo-1576871337622-98d48d4aa53e?w=600&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=600&auto=format&fit=crop&q=80',
     description: 'A classic cuffed beanie knit from warm, itch-free merino wool blend. Features a dense ribbed construction for ultimate warmth.',
     specs: [
       '50% merino wool, 50% recycled acrylic',
@@ -423,7 +457,7 @@ const PRODUCTS_DATA: Product[] = [
     price: 45.00,
     rating: 4.7,
     reviewsCount: 178,
-    image: 'https://images.unsplash.com/photo-1627124118974-ef487ad8c7d9?w=600&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=600&auto=format&fit=crop&q=80',
     description: 'A slim, classic bifold wallet crafted from full-grain vegetable-tanned leather. RFID-blocking layer built in to protect your cards.',
     specs: [
       'Full-grain vegetable-tanned leather',
@@ -495,7 +529,7 @@ const PRODUCTS_DATA: Product[] = [
     price: 110.00,
     rating: 4.6,
     reviewsCount: 95,
-    image: 'https://images.unsplash.com/photo-1532244769068-c2a571b480e6?w=600&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1600857062241-98e5dba7f214?w=600&auto=format&fit=crop&q=80',
     description: 'The ultimate travel companion. Spacious main compartment, separate ventilated shoe compartment, and heavy-duty brass hardware.',
     specs: [
       'Heavyweight 18oz cotton canvas with leather accents',
@@ -512,7 +546,7 @@ const PRODUCTS_DATA: Product[] = [
     price: 39.99,
     rating: 4.5,
     reviewsCount: 148,
-    image: 'https://images.unsplash.com/photo-1624222247344-550fb8ecf7db?w=600&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1614252235316-8c857d38b5f4?w=600&auto=format&fit=crop&q=80',
     description: 'An essential belt handcrafted from thick, single-bend bridle leather with a solid brass buckle. Hand-burnished edges.',
     specs: [
       '100% full-grain vegetable-tanned bridle leather',
@@ -547,7 +581,7 @@ const PRODUCTS_DATA: Product[] = [
     price: 29.00,
     rating: 4.4,
     reviewsCount: 154,
-    image: 'https://images.unsplash.com/photo-1586227740562-205a91772635?w=600&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1546054454-aa26e2b734c7?w=600&auto=format&fit=crop&q=80',
     description: 'A compact Bluetooth tracker that connects to your keys or bag. Ring it from your phone or find its location on a live map.',
     specs: [
       'Up to 250-foot Bluetooth range',
@@ -564,7 +598,7 @@ const PRODUCTS_DATA: Product[] = [
     price: 58.00,
     rating: 4.8,
     reviewsCount: 62,
-    image: 'https://images.unsplash.com/photo-1520903928273-0f44b0a2fe0b?w=600&auto=format&fit=crop&q=80',
+    image: 'https://images.unsplash.com/photo-1608748010899-18f300247112?w=600&auto=format&fit=crop&q=80',
     description: 'Luxuriously soft and warm scarf knitted in Scotland from 100% superfine merino wool. Classic drape styling.',
     specs: [
       '100% superfine merino wool',
@@ -769,9 +803,64 @@ const PRODUCTS_DATA: Product[] = [
   }
 ];
 
+const MOCK_REVIEW_COMMENTS = [
+  "Absolutely love this! The quality is top-notch and it exceeds expectations.",
+  "Decent product for the price. Had some issues with delivery but customer service was great.",
+  "Excellent design and premium feel. Worth every single penny.",
+  "Good performance, but the color was slightly different from the pictures.",
+  "Highly recommended. Extremely satisfied with my purchase!"
+];
+const MOCK_NAMES = ["Alexander M.", "Sophia K.", "Marcus V.", "Emily R.", "David L."];
+
+const seedReviews = (productId: string, rating: number): Review[] => {
+  const count = 3;
+  const reviews: Review[] = [];
+  for (let i = 0; i < count; i++) {
+    const seed = (parseInt(productId || '0') * 7 + i * 13) % 5;
+    const reviewerName = MOCK_NAMES[seed];
+    const comment = MOCK_REVIEW_COMMENTS[seed];
+    const reviewRating = Math.max(1, Math.min(5, Math.round(rating + (i % 2 === 0 ? 0.3 : -0.3))));
+    const date = new Date(Date.now() - (i * 2 + 1) * 24 * 60 * 60 * 1000).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+    reviews.push({
+      id: `${productId}-r-${i}`,
+      reviewerName,
+      rating: reviewRating,
+      comment,
+      date
+    });
+  }
+  return reviews;
+};
+
+const PRODUCTS_WITH_SEEDED_REVIEWS = PRODUCTS_DATA.map(p => ({
+  ...p,
+  reviewsList: seedReviews(p.id, p.rating)
+}));
+
 const ShopContext = createContext<ShopContextType | undefined>(undefined);
 
 export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [products, setProducts] = useState<Product[]>(() => {
+    const savedProducts = localStorage.getItem('products');
+    let loaded = savedProducts ? JSON.parse(savedProducts) : PRODUCTS_WITH_SEEDED_REVIEWS;
+    
+    // Auto-repair old broken image URLs that might have been cached in user's localStorage
+    if (savedProducts) {
+      loaded = loaded.map((p: Product) => {
+        const defaultProduct = PRODUCTS_WITH_SEEDED_REVIEWS.find(dp => dp.id === p.id);
+        if (defaultProduct && (!p.image || p.image.includes('photo-1622445262465') || p.image.includes('photo-1576871337622') || p.image.includes('photo-1627124118974') || p.image.includes('photo-1532244769068') || p.image.includes('photo-1624222247344') || p.image.includes('photo-1586227740562') || p.image.includes('photo-1520903928273'))) {
+          return { ...p, image: defaultProduct.image };
+        }
+        return p;
+      });
+    }
+    return loaded;
+  });
+
   const [cart, setCart] = useState<CartItem[]>(() => {
     const savedCart = localStorage.getItem('cart');
     return savedCart ? JSON.parse(savedCart) : [];
@@ -782,15 +871,26 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return savedWish ? JSON.parse(savedWish) : [];
   });
   
+  const [orders, setOrders] = useState<Order[]>(() => {
+    const savedOrders = localStorage.getItem('orders');
+    return savedOrders ? JSON.parse(savedOrders) : [];
+  });
+
+  const [compareList, setCompareList] = useState<Product[]>([]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]);
   const [sortOption, setSortOption] = useState('featured');
   const [appliedDiscount, setAppliedDiscount] = useState<Discount | null>(null);
   
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>(PRODUCTS_DATA);
+  const [filteredProducts, setFilteredProducts] = useState<Product[]>(products);
 
   // Sync state with localstorage
+  useEffect(() => {
+    localStorage.setItem('products', JSON.stringify(products));
+  }, [products]);
+
   useEffect(() => {
     localStorage.setItem('cart', JSON.stringify(cart));
   }, [cart]);
@@ -799,9 +899,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('wishlist', JSON.stringify(wishlist));
   }, [wishlist]);
 
+  useEffect(() => {
+    localStorage.setItem('orders', JSON.stringify(orders));
+  }, [orders]);
+
   // Apply filters and sorting
   useEffect(() => {
-    let result = [...PRODUCTS_DATA];
+    let result = [...products];
 
     // Search Query Filter
     if (searchQuery.trim() !== '') {
@@ -829,7 +933,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } // 'featured' keeps original ordering
 
     setFilteredProducts(result);
-  }, [searchQuery, categoryFilter, priceRange, sortOption]);
+  }, [searchQuery, categoryFilter, priceRange, sortOption, products]);
 
   // Cart Actions
   const addToCart = (product: Product, quantity: number, color: string) => {
@@ -927,10 +1031,93 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAppliedDiscount(null);
   };
 
+  // Advanced Actions
+  const addReview = (productId: string, reviewerName: string, rating: number, comment: string) => {
+    setProducts((prevProducts) =>
+      prevProducts.map((p) => {
+        if (p.id === productId) {
+          const newReview: Review = {
+            id: `${productId}-r-${Date.now()}`,
+            reviewerName,
+            rating,
+            comment,
+            date: new Date().toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            })
+          };
+          const updatedReviews = p.reviewsList ? [...p.reviewsList, newReview] : [newReview];
+          const newReviewsCount = updatedReviews.length;
+          const newRating = parseFloat(
+            (updatedReviews.reduce((sum, r) => sum + r.rating, 0) / newReviewsCount).toFixed(1)
+          );
+          return {
+            ...p,
+            reviewsList: updatedReviews,
+            reviewsCount: newReviewsCount,
+            rating: newRating
+          };
+        }
+        return p;
+      })
+    );
+  };
+
+  const placeOrder = (shippingAddress: Order['shippingAddress']) => {
+    const newOrder: Order = {
+      id: `AE-${Math.floor(100000 + Math.random() * 900000)}`,
+      date: new Date().toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      }) + ' ' + new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit'
+      }),
+      items: [...cart],
+      total: getDiscountedTotal(),
+      shippingAddress,
+      status: 'Processing'
+    };
+    setOrders((prevOrders) => [newOrder, ...prevOrders]);
+    clearCart();
+    return newOrder;
+  };
+
+  const updateOrderStatus = (orderId: string, status: Order['status']) => {
+    setOrders((prevOrders) =>
+      prevOrders.map((o) => (o.id === orderId ? { ...o, status } : o))
+    );
+  };
+
+  const toggleCompare = (product: Product) => {
+    setCompareList((prevList) => {
+      const exists = prevList.some((p) => p.id === product.id);
+      if (exists) {
+        return prevList.filter((p) => p.id !== product.id);
+      } else {
+        if (prevList.length >= 3) {
+          alert('You can compare a maximum of 3 products at a time.');
+          return prevList;
+        }
+        return [...prevList, product];
+      }
+    });
+  };
+
+  const clearCompare = () => {
+    setCompareList([]);
+  };
+
+  const isInCompare = (productId: string) => {
+    return compareList.some((p) => p.id === productId);
+  };
+
   return (
     <ShopContext.Provider
       value={{
-        products: PRODUCTS_DATA,
+        products,
         filteredProducts,
         cart,
         wishlist,
@@ -939,6 +1126,8 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         priceRange,
         sortOption,
         appliedDiscount,
+        orders,
+        compareList,
         addToCart,
         removeFromCart,
         updateQuantity,
@@ -954,7 +1143,13 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSortOption,
         resetFilters,
         applyPromoCode,
-        removePromoCode
+        removePromoCode,
+        addReview,
+        placeOrder,
+        updateOrderStatus,
+        toggleCompare,
+        clearCompare,
+        isInCompare
       }}
     >
       {children}

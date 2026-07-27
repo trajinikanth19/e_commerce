@@ -23,10 +23,10 @@ interface PaymentForm {
 }
 
 export const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose }) => {
-  const { getDiscountedTotal, clearCart } = useShop();
+  const { getDiscountedTotal, placeOrder } = useShop();
 
   const [step, setStep] = useState(1); // 1: Shipping, 2: Payment, 3: Success
-  const [orderId] = useState(() => `AE-${Math.floor(100000 + Math.random() * 900000)}`);
+  const [placedOrder, setPlacedOrder] = useState<any | null>(null);
 
   // Shipping Form State
   const [shipping, setShipping] = useState<ShippingForm>({
@@ -97,9 +97,10 @@ export const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose }) => {
   const handlePaymentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (validatePayment()) {
-      // Proceed to success state and clear the shopping cart
+      // Proceed to success state and place the order
+      const newOrder = placeOrder(shipping);
+      setPlacedOrder(newOrder);
       setStep(3);
-      clearCart();
     }
   };
 
@@ -354,7 +355,7 @@ export const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose }) => {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Order Reference</span>
-                  <strong style={{ color: 'var(--text-color)' }}>{orderId}</strong>
+                  <strong style={{ color: 'var(--text-color)' }}>{placedOrder?.id}</strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                   <span style={{ color: 'var(--text-muted)' }}>Shipping Method</span>
@@ -363,7 +364,13 @@ export const Checkout: React.FC<CheckoutProps> = ({ isOpen, onClose }) => {
               </div>
 
               <button 
-                onClick={() => { setStep(1); onClose(); }} 
+                onClick={() => { 
+                  setStep(1); 
+                  setPlacedOrder(null); 
+                  setShipping({ name: '', email: '', address: '', city: '', zip: '' });
+                  setPayment({ cardName: '', cardNumber: '', cardExpiry: '', cardCvv: '' });
+                  onClose(); 
+                }} 
                 className="btn-primary"
                 style={{ maxWidth: '240px', margin: '0 auto', height: '48px' }}
               >

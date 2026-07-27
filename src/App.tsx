@@ -9,6 +9,8 @@ import { ProductModal } from './components/ProductModal';
 import { CartDrawer } from './components/CartDrawer';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { Checkout } from './components/Checkout';
+import { OrderHistoryDrawer } from './components/OrderHistoryDrawer';
+import { CompareDrawer } from './components/CompareDrawer';
 import { AlertCircle, LayoutGrid, List } from 'lucide-react';
 
 const AppContent: React.FC = () => {
@@ -19,6 +21,7 @@ const AppContent: React.FC = () => {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
   const shopCatalogRef = useRef<HTMLDivElement>(null);
@@ -40,6 +43,7 @@ const AppContent: React.FC = () => {
       <Header 
         onOpenCart={() => setIsCartOpen(true)} 
         onOpenWishlist={() => setIsWishlistOpen(true)} 
+        onOpenOrders={() => setIsOrdersOpen(true)}
       />
 
       {/* Hero Banner Showcase */}
@@ -221,6 +225,7 @@ const AppContent: React.FC = () => {
       <ProductModal 
         product={selectedProduct} 
         onClose={() => setSelectedProduct(null)} 
+        onSelectProduct={handleViewProduct}
       />
 
       {/* Cart Drawer */}
@@ -242,6 +247,15 @@ const AppContent: React.FC = () => {
         isOpen={isCheckoutOpen} 
         onClose={() => setIsCheckoutOpen(false)} 
       />
+
+      {/* Order History Drawer */}
+      <OrderHistoryDrawer 
+        isOpen={isOrdersOpen} 
+        onClose={() => setIsOrdersOpen(false)} 
+      />
+
+      {/* Product Comparison Floating Bar & Overlay Modal */}
+      <CompareDrawer />
       
       <style>{`
         .footer-link:hover {
